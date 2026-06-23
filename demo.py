@@ -9,14 +9,14 @@ import pandas as pd
 from datetime import datetime
 import os
 
-DEBOUNCE_SEC = 3
-ESCALATE_SEC = 7
+DEBOUNCE_SEC = 2
+ESCALATE_SEC = 5
 
 
 violation_state = defaultdict(lambda: {
     "start_time": None,
     "missing_ppe": [],
-    "alerted": False
+    "alerted": None
 })
 
 events_log = []
@@ -61,7 +61,7 @@ def process_detections(results, model, frame_id, timestamp, frame=None, annotate
         if state["start_time"] is None:
             state["start_time"] = timestamp
             state["missing_ppe"] = missing
-            state["alerted"] = False
+            state["alerted"] = None
         else:
             state["missing_ppe"] = missing
 
@@ -74,8 +74,8 @@ def process_detections(results, model, frame_id, timestamp, frame=None, annotate
         else:
             severity = None
 
-        if severity and not state["alerted"]:
-            state["alerted"] = True
+        if severity and state["alerted"] != severity:
+            state["alerted"] = severity
 
             alert = {
                 "event_id": f"EVT-{len(events_log) + len(new_alerts) + 1:03d}",
@@ -109,7 +109,7 @@ def process_detections(results, model, frame_id, timestamp, frame=None, annotate
             violation_state[track_id] = {
                 "start_time": None,
                 "missing_ppe": [],
-                "alerted": False
+                "alerted": None
             }
 
     events_log.extend(new_alerts)
